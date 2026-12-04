@@ -1,0 +1,257 @@
+[
+  {
+    "name": "10 предметных таблиц",
+    "ok": true,
+    "detail": "accounts,audit_log,buildings,entries,periods,premises,requests,resident_premises,residents,tariffs,user_settings,users"
+  },
+  {
+    "name": "внешние ключи на месте",
+    "ok": true,
+    "detail": "15"
+  },
+  {
+    "name": "один счёт на помещение",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "каждый счёт указывает на помещение",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "многие ко многим: житель в двух помещениях",
+    "ok": true,
+    "detail": "[{'full_name': 'Иванов Пётр Алексеевич', 'n': 2}]"
+  },
+  {
+    "name": "в одном помещении несколько жителей",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "две версии содержания жилья",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "пароль хранится хэшем",
+    "ok": true,
+    "detail": "$2a$08$tFIu0"
+  },
+  {
+    "name": "телефон жителя зашифрован",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "декабрь открыт",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "октябрь закрыт",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "долг представления совпадает с функцией",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "name": "сводный долг посчитан",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "сводный долг больше нуля",
+    "ok": true,
+    "detail": "14853.36"
+  },
+  {
+    "name": "процедуры и функции на месте",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "десять триггеров журнала",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "представления отчётов есть",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "вход admin.volkov",
+    "ok": true,
+    "detail": "dba"
+  },
+  {
+    "name": "вход buh.orlova",
+    "ok": true,
+    "detail": "accountant"
+  },
+  {
+    "name": "вход op.morozova",
+    "ok": true,
+    "detail": "operator"
+  },
+  {
+    "name": "вход master.lebedev",
+    "ok": true,
+    "detail": "master"
+  },
+  {
+    "name": "вход work.plumber",
+    "ok": true,
+    "detail": "worker"
+  },
+  {
+    "name": "вход work.electric",
+    "ok": true,
+    "detail": "worker"
+  },
+  {
+    "name": "вход work.clean",
+    "ok": true,
+    "detail": "worker"
+  },
+  {
+    "name": "чужой пароль отвергнут",
+    "ok": true,
+    "detail": "401"
+  },
+  {
+    "name": "короткая регистрация отвергнута",
+    "ok": true,
+    "detail": "{'error': 'логин: 3–50 символов, латиница, цифры, точка или подчёркивание'}"
+  },
+  {
+    "name": "поиск счёта",
+    "ok": true,
+    "detail": "[{'account_id': 1, 'premise_id': 1, 'account_number': 'ЛС-00012', 'status': 'открыт', 'opened_on': '2026-01-15', 'closed_on': None, 'premise_number': '12', 'premise_type': 'жилое', 'area_m2': 54.3, 'entrance_no': 1, 'building_name': 'Корпус А', 'debt': 2073.8}]"
+  },
+  {
+    "name": "сортировка корпусов",
+    "ok": true,
+    "detail": "['Корпус А', 'Корпус Б']"
+  },
+  {
+    "name": "сантехник не видит счета",
+    "ok": true,
+    "detail": "{'detail': 'работнику лицевые счета не показываются'}"
+  },
+  {
+    "name": "электрик не видит жителей",
+    "ok": true,
+    "detail": "{'detail': 'работнику реестр жителей не показывается'}"
+  },
+  {
+    "name": "администратор не пишет тариф",
+    "ok": true,
+    "detail": "{'error': 'действие доступно ролям: accountant'}"
+  },
+  {
+    "name": "мастер не пишет тариф",
+    "ok": true,
+    "detail": "{'error': 'действие доступно ролям: accountant'}"
+  },
+  {
+    "name": "оператор не пишет тариф",
+    "ok": true,
+    "detail": "{'error': 'действие доступно ролям: accountant'}"
+  },
+  {
+    "name": "закрытый месяц бухгалтер не переписывает",
+    "ok": true,
+    "detail": "{'error': 'период на этот месяц уже есть'}"
+  },
+  {
+    "name": "бухгалтер не заводит сотрудников",
+    "ok": true,
+    "detail": "{'error': 'действие доступно ролям: dba'}"
+  },
+  {
+    "name": "оператор не читает журнал",
+    "ok": true,
+    "detail": "{'detail': 'журнал смотрит администратор'}"
+  },
+  {
+    "name": "мастер не ведёт сотрудников",
+    "ok": true,
+    "detail": "{'detail': 'пользователей ведёт администратор'}"
+  },
+  {
+    "name": "бухгалтер не создаёт заявку",
+    "ok": true,
+    "detail": "{'error': 'действие доступно ролям: operator'}"
+  },
+  {
+    "name": "сводка статистики",
+    "ok": true,
+    "detail": "{'debt': 14853.36, 'open_accounts': 5, 'open_requests': 6, 'sla_breached': 0}"
+  },
+  {
+    "name": "диаграмма месяцев",
+    "ok": true,
+    "detail": "3"
+  },
+  {
+    "name": "диаграмма заявок",
+    "ok": true,
+    "detail": "5"
+  },
+  {
+    "name": "долг по корпусам",
+    "ok": true,
+    "detail": "[{'building_name': 'Корпус А', 'debt': 12333.36, 'accounts': 3}, {'building_name': 'Корпус Б', 'debt': 2520.0, 'accounts': 2}]"
+  },
+  {
+    "name": "экспорт тарифов CSV",
+    "ok": true,
+    "detail": "tariff_id,service_name,unit,rate,norm_value,premise_type,val"
+  },
+  {
+    "name": "экспорт SQL",
+    "ok": false,
+    "detail": "{'detail': 'sql-выгрузка доступна для тарифов'}"
+  },
+  {
+    "name": "SET ROLE оператора не пишет тариф",
+    "ok": true,
+    "detail": "{'blocked': True, 'message': 'permission denied for table tariffs'}"
+  },
+  {
+    "name": "бухгалтер не запускает проверку роли СУБД",
+    "ok": true,
+    "detail": "{'detail': 'проверку прав запускает администратор'}"
+  },
+  {
+    "name": "короткий протокол не пускает правку",
+    "ok": true,
+    "detail": "{'error': 'укажите номер протокола'}"
+  },
+  {
+    "name": "администратор видит копии",
+    "ok": true,
+    "detail": "list"
+  },
+  {
+    "name": "бухгалтер не видит копии",
+    "ok": true,
+    "detail": "{'detail': 'резервные копии доступны администратору'}"
+  },
+  {
+    "name": "клининг видит только свою сессию",
+    "ok": true,
+    "detail": "{'user_id': 5, 'login': 'work.clean', 'full_name': 'Сорокина Мария Павловна', 'role': 'worker', 'work_type': 'клининг'}"
+  },
+  {
+    "name": "журнал не хранит хэш и шифр",
+    "ok": true,
+    "detail": ""
+  }
+]

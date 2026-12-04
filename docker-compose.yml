@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: domok_owner
+      POSTGRES_PASSWORD: domok_owner_pwd
+      POSTGRES_DB: domok
+      LANG: C.UTF-8
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U domok_owner -d domok"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  core:
+    build: ./services/core
+    environment:
+      DATABASE_URL: postgresql://domok_app:domok_app_pwd@db:5432/domok
+      PHONE_KEY: domok-phone-key
+      AUTH_SECRET: domok-course-secret
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  stats:
+    build: ./services/stats
+    environment:
+      DATABASE_URL: postgresql://domok_reader:domok_reader_pwd@db:5432/domok
+      AUTH_SECRET: domok-course-secret
+      PGHOST: db
+      PGUSER: domok_owner
+      PGPASSWORD: domok_owner_pwd
+      PGDATABASE: domok
+      BACKUP_DIR: /backups
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8001:8001"
+
+  web:
+    image: nginx:alpine
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      - core
+      - stats
+
+volumes:
+  pgdata:
