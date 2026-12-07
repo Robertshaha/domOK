@@ -1,0 +1,29 @@
+databases:
+  - name: domok-db
+    plan: free
+    postgresMajorVersion: "16"
+    region: frankfurt
+
+services:
+  - type: web
+    name: domok-plus
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: domok-db
+          property: connectionString
+      - key: PHONE_KEY
+        value: domok-phone-key
+      - key: AUTH_SECRET
+        value: domok-course-secret
+      - key: WEB_ROOT
+        value: /app/web
+      - key: STATS_URL
+        value: http://127.0.0.1:8001
+      - key: BACKUP_DIR
+        value: /tmp/domok-backups

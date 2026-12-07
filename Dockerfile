@@ -1,10 +1,15 @@
-FROM postgres:16-bookworm
-USER root
+FROM python:3.12-slim
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-pip \
-    && pip3 install --break-system-packages fastapi==0.115.6 uvicorn==0.34.0 "psycopg[binary]==3.2.3" \
+    && apt-get install -y --no-install-recommends postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY main.py .
-EXPOSE 8001
-ENTRYPOINT ["python3", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8001"]
+COPY services/core/requirements.txt /tmp/core.txt
+COPY services/stats/requirements.txt /tmp/stats.txt
+RUN pip install --no-cache-dir -r /tmp/core.txt -r /tmp/stats.txt
+COPY db ./db
+COPY web ./web
+COPY services ./services
+COPY start_render.py .
+ENV PYTHONUNBUFFERED=1 WEB_ROOT=/app/web BACKUP_DIR=/tmp/domok-backups
+EXPOSE 8080
+CMD ["python", "start_render.py"]

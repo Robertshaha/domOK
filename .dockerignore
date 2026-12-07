@@ -1,0 +1,9 @@
+.tools
+.pgdata
+.venv
+__pycache__
+backups
+docs
+tests
+*.pyc
+.git
