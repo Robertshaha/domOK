@@ -58,10 +58,12 @@ function shell(body) {
   ).join("");
   return `<div class="shell">
     <aside class="side">
+      <p class="kicker">Жилой комплекс</p>
       <div class="mark">Дом<span>ОК</span>+</div>
-      <div class="muted">${h(state.user.full_name)}<br>${roleName(state.user.role)}</div>
+      <p class="addr">ул. Сосновая, д. 4</p>
+      <div class="who"><b>${h(state.user.full_name)}</b><span>${roleName(state.user.role)}</span></div>
       <nav>${nav}</nav>
-      <button type="button" id="logout" class="btn ghost" style="margin-top:18px;color:#fff;border-color:rgba(255,255,255,.3)">Выйти</button>
+      <button type="button" id="logout" class="btn ghost">Выйти</button>
     </aside>
     <section class="main">${state.pageError ? `<p class="error">${h(state.pageError)}</p>` : ""}${body}</section>
   </div>${state.modal || ""}`;
@@ -96,12 +98,16 @@ function loginView() {
         <button class="btn" type="submit">Войти</button>
         <a class="btn ghost" href="#register" style="margin-top:8px">Нет записи — зарегистрироваться</a>
       </form>`;
+  const windows = Array.from({ length: 28 }, () => "<i></i>").join("");
   return `<div class="login">
     <div class="login-hero">
-      <div>
+      <div class="facade" aria-hidden="true">${windows}</div>
+      <div class="hero-plate">
+        <p class="kicker">Жилой комплекс</p>
         <div class="mark">Дом<span>ОК</span>+</div>
-        <p>Учёт домов, лицевых счетов, тарифов, сроков и заявок жилого комплекса.</p>
-        <p>Тариф и срок месяца записывает бухгалтер. Сотрудников, журнал и копии базы ведёт администратор.</p>
+        <p class="addr">ул. Сосновая, д. 4 · два корпуса</p>
+        <p>Учёт помещений, лицевых счетов, тарифов и заявок.</p>
+        <p>Ставку пишет бухгалтер. Сотрудников и копии базы ведёт администратор.</p>
       </div>
     </div>
     <div class="login-card">${form}</div></div>`;
@@ -121,9 +127,9 @@ async function pageHome() {
     api("/stats/flow", {}, "/svc")
   ]);
   const maxDebt = Math.max(...debt.map(item => Number(item.debt)), 1);
-  const bars = debt.map(item => `<div style="margin:8px 0"><div class="muted">${h(item.building_name)}</div><div style="height:16px;background:var(--accent);width:${Math.max(4, item.debt / maxDebt * 100)}%"></div><div>${money(item.debt)} ₽</div></div>`).join("");
+  const bars = debt.map(item => `<div style="margin:10px 0 14px"><div class="muted">${h(item.building_name)}</div><div class="bar"><i style="width:${Math.max(4, item.debt / maxDebt * 100)}%"></i></div><div>${money(item.debt)} ₽</div></div>`).join("");
   const maxFlow = Math.max(...flow.flatMap(item => [Number(item.accrued), Number(item.paid)]), 1);
-  const flowHtml = flow.map(item => `<tr><td>${fmt(item.month)}</td><td>${money(item.accrued)}</td><td>${money(item.paid)}</td><td><div style="height:8px;background:var(--accent);width:${item.accrued / maxFlow * 100}%"></div><div style="height:8px;background:var(--warn);width:${item.paid / maxFlow * 100}%;margin-top:3px"></div></td></tr>`).join("");
+  const flowHtml = flow.map(item => `<tr><td>${fmt(item.month)}</td><td>${money(item.accrued)}</td><td>${money(item.paid)}</td><td><div class="bar"><i style="width:${item.accrued / maxFlow * 100}%"></i></div><div class="bar"><i style="width:${item.paid / maxFlow * 100}%;background:var(--gold)"></i></div></td></tr>`).join("");
   const req = requests.map(item => `<tr><td>${h(item.status)}</td><td>${item.qty}</td><td>${item.breached}</td></tr>`).join("");
   return `<div class="top"><div><h1>Сводка</h1><div class="muted">Долг, заявки и движение денег. Декабрь 2026 открыт для расчёта.</div></div></div>
     <div class="cards">
