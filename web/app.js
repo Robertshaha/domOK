@@ -78,8 +78,28 @@ function select(name, label, options, value = "") {
   return `<label>${label}</label><select name="${name}">${options.map(item => `<option ${item[0] === value ? "selected" : ""} value="${h(item[0])}">${h(item[1])}</option>`).join("")}</select>`;
 }
 
+const DEMO_ACCOUNTS = [
+  ["admin.volkov", "администратор", "сотрудники, блокировки, копии"],
+  ["buh.orlova", "бухгалтер", "тарифы, сроки, счета, обмен"],
+  ["op.morozova", "оператор", "заявка, показание, житель"],
+  ["master.lebedev", "мастер", "назначение и приёмка"],
+  ["work.plumber", "сантехник", "свои заявки"],
+  ["work.electric", "электрик", "свои заявки"],
+  ["work.clean", "клининг", "свои заявки"],
+  ["blocked.petrov", "заблокирован", "вход запрещён, причина в базе"],
+];
+
 function loginView() {
   const register = state.authMode === "register";
+  const demo = `<div class="demo-accounts">
+      <p class="kicker">Учебные входы</p>
+      <p class="muted">Пароль всех ролей: <b>Demo2026!</b> Нажмите строку — поля заполнятся.</p>
+      <table class="data">${DEMO_ACCOUNTS.map(item => `<tr>
+        <td><button type="button" class="chip-fill" data-demo-login="${item[0]}">${h(item[0])}</button></td>
+        <td>${h(item[1])}</td>
+        <td>${h(item[2])}</td>
+      </tr>`).join("")}</table>
+    </div>`;
   const form = register
     ? `<form class="panel" id="register-form">
         <h1>Регистрация</h1>
@@ -91,12 +111,13 @@ function loginView() {
       </form>`
     : `<form class="panel" id="login-form">
         <h1>Вход</h1>
-        <p class="muted">Введите логин и пароль своей учётной записи.</p>
+        <p class="muted">Логины учебных ролей — в таблице ниже. Пароль: Demo2026!</p>
         ${field("login", "Логин")}${field("password", "Пароль", "password")}
         <p class="ok">${h(state.notice)}</p>
         <p class="error">${h(state.error)}</p>
         <button class="btn" type="submit">Войти</button>
         <a class="btn ghost" href="#register" style="margin-top:8px">Нет записи — зарегистрироваться</a>
+        ${demo}
       </form>`;
   const windows = Array.from({ length: 28 }, () => "<i></i>").join("");
   return `<div class="login">
@@ -107,7 +128,7 @@ function loginView() {
         <div class="mark">Дом<span>ОК</span>+</div>
         <p class="addr">ул. Сосновая, д. 4 · два корпуса</p>
         <p>Учёт помещений, лицевых счетов, тарифов и заявок.</p>
-        <p>Ставку пишет бухгалтер. Сотрудников и копии базы ведёт администратор.</p>
+        <p>Логин администратора admin.volkov, пароль Demo2026!</p>
       </div>
     </div>
     <div class="login-card">${form}</div></div>`;
@@ -120,27 +141,45 @@ function openModal(title, inner, onSubmit) {
 }
 
 async function pageHome() {
-  const [summary, debt, requests, flow] = await Promise.all([
+  const [summary, debt, requests, flow, staff, tariffs] = await Promise.all([
     api("/stats/summary", {}, "/svc"),
     api("/stats/debt", {}, "/svc"),
     api("/stats/requests", {}, "/svc"),
-    api("/stats/flow", {}, "/svc")
+    api("/stats/flow", {}, "/svc"),
+    api("/stats/staff", {}, "/svc"),
+    api("/stats/tariffs", {}, "/svc")
   ]);
   const maxDebt = Math.max(...debt.map(item => Number(item.debt)), 1);
   const bars = debt.map(item => `<div style="margin:10px 0 14px"><div class="muted">${h(item.building_name)}</div><div class="bar"><i style="width:${Math.max(4, item.debt / maxDebt * 100)}%"></i></div><div>${money(item.debt)} ₽</div></div>`).join("");
   const maxFlow = Math.max(...flow.flatMap(item => [Number(item.accrued), Number(item.paid)]), 1);
   const flowHtml = flow.map(item => `<tr><td>${fmt(item.month)}</td><td>${money(item.accrued)}</td><td>${money(item.paid)}</td><td><div class="bar"><i style="width:${item.accrued / maxFlow * 100}%"></i></div><div class="bar"><i style="width:${item.paid / maxFlow * 100}%;background:var(--gold)"></i></div></td></tr>`).join("");
   const req = requests.map(item => `<tr><td>${h(item.status)}</td><td>${item.qty}</td><td>${item.breached}</td></tr>`).join("");
-  return `<div class="top"><div><h1>Сводка</h1><div class="muted">Долг, заявки и движение денег. Декабрь 2026 открыт для расчёта.</div></div></div>
+  const t = staff.totals || {};
+  const roleRows = (staff.by_role || []).map(item => `<tr><td>${h(roleName(item.role))}</td><td>${item.total}</td><td>${item.active_count}</td><td>${item.blocked_count}</td><td>${item.pending_count}</td></tr>`).join("");
+  const periodRows = (tariffs.periods || []).map(item => `<tr><td>${fmt(item.month)}</td><td>${h(item.status)}</td><td>${fmt(item.readings_from)} — ${fmt(item.readings_to)}</td><td>${fmt(item.pay_due_date)}</td></tr>`).join("");
+  return `<div class="top"><div><h1>Сводка</h1><div class="muted">Цифры считаются по базе. Декабрь 2026 открыт для расчёта.</div></div></div>
     <div class="cards">
       <div class="card">Долг по комплексу<b>${money(summary.debt)} ₽</b></div>
       <div class="card">Открытые счета<b>${summary.open_accounts}</b></div>
       <div class="card">Живые заявки<b>${summary.open_requests}</b></div>
       <div class="card">Просрочен SLA<b>${summary.sla_breached}</b></div>
     </div>
+    <div class="cards">
+      <div class="card">Сотрудников<b>${t.total || 0}</b></div>
+      <div class="card">Активных<b>${t.active_count || 0}</b></div>
+      <div class="card">Заблокированных<b>${t.blocked_count || 0}</b></div>
+      <div class="card">Ждут включения<b>${t.pending_count || 0}</b></div>
+    </div>
     <div class="charts">
       <div class="chart"><h2>Долг по корпусам</h2>${bars}<h2 style="margin-top:16px">Начислено и оплачено</h2><table class="data"><tr><th>Месяц</th><th>Начислено</th><th>Оплачено</th><th></th></tr>${flowHtml}</table></div>
       <div class="chart"><h2>Заявки</h2><table class="data"><tr><th>Статус</th><th>Штук</th><th>SLA</th></tr>${req}</table></div>
+    </div>
+    <div class="charts" style="margin-top:12px">
+      <div class="chart"><h2>Сотрудники по ролям</h2><table class="data"><tr><th>Роль</th><th>Всего</th><th>Активны</th><th>Блок</th><th>Ждут</th></tr>${roleRows}</table></div>
+      <div class="chart"><h2>Тарифы и сроки</h2>
+        <p class="muted">Действующих ставок: ${tariffs.active_count || 0}, истекших: ${tariffs.expired_count || 0}, будущих: ${tariffs.future_count || 0}.</p>
+        <table class="data"><tr><th>Месяц</th><th>Статус</th><th>Показания</th><th>Оплата до</th></tr>${periodRows}</table>
+      </div>
     </div>`;
 }
 
@@ -231,20 +270,34 @@ function requestActions(item) {
   return "";
 }
 
+function staffStatus(item) {
+  if (item.is_blocked) {
+    const when = item.blocked_at ? fmt(String(item.blocked_at).slice(0, 10)) : "";
+    return `<span class="tag bad">заблокирован</span><div class="muted">${h(item.block_reason || "")}${when ? " · " + when : ""}</div>`;
+  }
+  if (!item.is_active) return `<span class="tag bad">ждёт включения</span>`;
+  return "активен";
+}
+
 async function pageUsers() {
-  const data = await api("/api/users");
+  const [data, staff] = await Promise.all([api("/api/users"), api("/stats/staff", {}, "/svc")]);
   state.staff = data.rows;
   const q = (state.settings.saved_filters.users || "").toLowerCase();
   const rows = data.rows.filter(item => !q || `${item.login} ${item.full_name} ${item.role}`.toLowerCase().includes(q)).map(item => `<tr>
     <td>${h(item.login)}</td><td>${h(item.full_name)}</td><td>${roleName(item.role)}</td><td>${h(item.work_type || "—")}</td>
-    <td>${item.is_active ? "включена" : "<span class=\"tag bad\">ждёт</span>"}</td>
-    <td><button class="btn ghost" type="button" data-user-edit="${item.user_id}">Править</button></td></tr>`);
-  const waiting = data.rows.filter(item => !item.is_active).length;
-  return `<div class="top"><div><h1>Администрирование</h1><div class="muted">Сотрудники, роли и включение записей. Тарифы администратор не записывает: их ведёт бухгалтер.</div></div><button class="btn" id="create">Новый сотрудник</button></div>
+    <td>${staffStatus(item)}</td>
+    <td><button class="btn ghost" type="button" data-user-edit="${item.user_id}">Править</button>
+      ${item.is_blocked
+        ? `<button class="btn" type="button" data-user-unblock="${item.user_id}">Разблокировать</button>`
+        : `<button class="btn warn" type="button" data-user-block="${item.user_id}">Блокировать</button>`}
+    </td></tr>`);
+  const t = staff.totals || {};
+  return `<div class="top"><div><h1>Администрирование</h1><div class="muted">Сотрудники, роли, блокировка с причиной. Тарифы администратор не записывает: их ведёт бухгалтер.</div></div><button class="btn" id="create">Новый сотрудник</button></div>
     <div class="cards">
-      <div class="card">Всего записей<b>${data.rows.length}</b></div>
-      <div class="card">Ждут включения<b>${waiting}</b></div>
-      <div class="card">Ролей<b>5</b></div>
+      <div class="card">Всего записей<b>${t.total || data.rows.length}</b></div>
+      <div class="card">Активных<b>${t.active_count || 0}</b></div>
+      <div class="card">Заблокированных<b>${t.blocked_count || 0}</b></div>
+      <div class="card">Ждут включения<b>${t.pending_count || 0}</b></div>
     </div>
     <div class="toolbar"><input id="q" data-key="users" placeholder="Поиск сотрудника" value="${h(state.settings.saved_filters.users || "")}"></div>
     ${table(["Логин", "ФИО", "Роль", "Вид работ", "Состояние", ""], rows)}
@@ -408,6 +461,15 @@ document.addEventListener("click", async event => {
   if (accept) { await api(`/api/requests/${accept.dataset.accept}/close`, { method: "POST" }); draw(); return; }
   const status = node.closest("[data-status]");
   if (status) { statusForm(status.dataset.id, status.dataset.status); return; }
+  const fill = node.closest("[data-demo-login]");
+  if (fill) {
+    const form = document.getElementById("login-form");
+    if (form) {
+      form.login.value = fill.dataset.demoLogin;
+      form.password.value = "Demo2026!";
+    }
+    return;
+  }
   const editUser = node.closest("[data-user-edit]");
   if (editUser) {
     const item = state.staff.find(row => String(row.user_id) === editUser.dataset.userEdit);
@@ -417,6 +479,26 @@ document.addEventListener("click", async event => {
       body.work_type = body.work_type || null;
       return api(`/api/users/${item.user_id}`, { method: "PUT", body });
     });
+    return;
+  }
+  const blockUser = node.closest("[data-user-block]");
+  if (blockUser) {
+    openModal("Блокировка сотрудника", `<p class="muted">Причина обязательна и сохранится в базе.</p><label>Причина</label><textarea name="reason" required></textarea>`, body => {
+      if (!body.reason || body.reason.trim().length < 5) throw new Error("укажите причину блокировки не короче 5 символов");
+      return api(`/api/users/${blockUser.dataset.userBlock}/block`, { method: "POST", body: { reason: body.reason.trim() } });
+    });
+    return;
+  }
+  const unblockUser = node.closest("[data-user-unblock]");
+  if (unblockUser) {
+    if (!confirm("Разблокировать сотрудника? После этого он снова сможет войти.")) return;
+    try {
+      await api(`/api/users/${unblockUser.dataset.userUnblock}/unblock`, { method: "POST" });
+      draw();
+    } catch (error) {
+      state.pageError = error.message;
+      draw();
+    }
     return;
   }
   if (node.closest("#role-check")) {

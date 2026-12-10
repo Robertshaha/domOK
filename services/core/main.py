@@ -96,7 +96,7 @@ def current(authorization: str | None = Header(None), conn=Depends(db)):
     token = read_token(authorization[7:])
     user = conn.execute(
         """
-        SELECT u.user_id, u.login, u.full_name, u.role, u.work_type, u.is_active,
+        SELECT u.user_id, u.login, u.full_name, u.role, u.work_type, u.is_active, u.is_blocked,
                s.theme, s.date_format, s.page_size, s.saved_filters
         FROM users u
         LEFT JOIN user_settings s ON s.user_id = u.user_id
@@ -104,7 +104,9 @@ def current(authorization: str | None = Header(None), conn=Depends(db)):
         """,
         (token["uid"],),
     ).fetchone()
-    if not user or not user["is_active"]:
+    if not user or user.get("is_blocked"):
+        raise HTTPException(401, "учётная запись заблокирована")
+    if not user["is_active"]:
         raise HTTPException(401, "учётная запись отключена")
     session(conn, user["user_id"], user["role"])
     return user
@@ -248,6 +250,10 @@ class RegisterIn(BaseModel):
     phone: str | None = None
 
 
+class BlockIn(BaseModel):
+    reason: str
+
+
 class AdjustIn(BaseModel):
     entry_id: int
     amount: float
@@ -262,10 +268,12 @@ def health(conn=Depends(db)):
 
 @app.post("/api/login")
 def login(body: LoginIn, conn=Depends(db)):
+    # Сравнение пароля: pgcrypto crypt(введённый, сохранённый bcrypt-хэш).
+    # Открытый пароль в SELECT не возвращается и в таблицу не пишется.
     user = one(
         conn,
         """
-        SELECT user_id, login, full_name, role, work_type, is_active
+        SELECT user_id, login, full_name, role, work_type, is_active, is_blocked, block_reason
         FROM users
         WHERE login = %s
           AND password_hash = crypt(%s, password_hash)
@@ -274,9 +282,14 @@ def login(body: LoginIn, conn=Depends(db)):
     )
     if not user:
         raise HTTPException(401, "неверный логин или пароль")
+    if user.get("is_blocked"):
+        reason = user.get("block_reason") or "учётная запись заблокирована"
+        raise HTTPException(403, f"учётная запись заблокирована: {reason}")
     if not user["is_active"]:
         raise HTTPException(403, "учётную запись ещё не включил администратор")
     user.pop("is_active", None)
+    user.pop("is_blocked", None)
+    user.pop("block_reason", None)
     settings = one(conn, "SELECT theme, date_format, page_size, saved_filters FROM user_settings WHERE user_id = %s", (user["user_id"],))
     commit(conn)
     return {"token": sign_token(user), "user": user, "settings": settings}
@@ -731,7 +744,7 @@ def workers(work_type: str = "", user=Depends(current), conn=Depends(db)):
         """
         SELECT user_id, full_name, work_type
         FROM users
-        WHERE role = 'worker' AND is_active AND (%s = '' OR work_type = %s)
+        WHERE role = 'worker' AND is_active AND NOT is_blocked AND (%s = '' OR work_type = %s)
         ORDER BY full_name
         """,
         (work_type, work_type),
@@ -746,7 +759,8 @@ def list_users(user=Depends(current), conn=Depends(db)):
     rows = many(
         conn,
         """
-        SELECT user_id, login, full_name, phone, role, work_type, is_active
+        SELECT user_id, login, full_name, phone, role, work_type, is_active,
+               is_blocked, block_reason, blocked_at, blocked_by, unblocked_at
         FROM users ORDER BY login
         """,
     )
@@ -771,6 +785,24 @@ def update_user(user_id: int, body: UserIn, user=Depends(current), conn=Depends(
         "SELECT fn_save_user(%s::int, %s::text, %s::text, %s::text, %s::text, %s::text, %s::text, %s::boolean) AS id",
         (user_id, body.login, body.password or "", body.full_name, body.phone, body.role, body.work_type, body.is_active),
     )
+    commit(conn)
+    return row
+
+
+@app.post("/api/users/{user_id}/block")
+def block_user(user_id: int, body: BlockIn, user=Depends(current), conn=Depends(db)):
+    if user["role"] != "dba":
+        raise HTTPException(403, "блокировку выполняет администратор")
+    row = one(conn, "SELECT fn_block_user(%s::int, %s::text) AS id", (user_id, body.reason))
+    commit(conn)
+    return row
+
+
+@app.post("/api/users/{user_id}/unblock")
+def unblock_user(user_id: int, user=Depends(current), conn=Depends(db)):
+    if user["role"] != "dba":
+        raise HTTPException(403, "разблокировку выполняет администратор")
+    row = one(conn, "SELECT fn_unblock_user(%s::int) AS id", (user_id,))
     commit(conn)
     return row
 

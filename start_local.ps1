@@ -32,6 +32,9 @@ if ($db.Trim() -ne "1") {
         & "$bin\psql.exe" -U domok_owner -d domok -v ON_ERROR_STOP=1 -f $_.FullName
         if ($LASTEXITCODE -ne 0) { throw "Ошибка в $($_.Name)" }
     }
+} else {
+    & "$bin\psql.exe" -U domok_owner -d domok -v ON_ERROR_STOP=1 -f (Join-Path $root "db\07_staff.sql")
+    if ($LASTEXITCODE -ne 0) { throw "Ошибка в 07_staff.sql" }
 }
 New-Item -ItemType Directory -Force -Path (Join-Path $root "backups") | Out-Null
 py -3.13 -m pip install -q -r (Join-Path $root "services\core\requirements.txt")

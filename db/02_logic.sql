@@ -601,6 +601,7 @@ DECLARE
     v_have text;
     v_role text;
     v_active boolean;
+    v_blocked boolean;
     v_status text;
     v_priority text;
     v_hours integer;
@@ -614,9 +615,9 @@ BEGIN
     IF v_status IN ('DONE', 'CLOSED') THEN
         RAISE EXCEPTION 'завершённую заявку не переназначают';
     END IF;
-    SELECT role, work_type, is_active INTO v_role, v_have, v_active
+    SELECT role, work_type, is_active, is_blocked INTO v_role, v_have, v_active, v_blocked
     FROM users WHERE user_id = p_worker;
-    IF v_role IS DISTINCT FROM 'worker' OR NOT COALESCE(v_active, false) THEN
+    IF v_role IS DISTINCT FROM 'worker' OR NOT COALESCE(v_active, false) OR COALESCE(v_blocked, false) THEN
         RAISE EXCEPTION 'исполнителем может быть только действующий работник';
     END IF;
     IF v_have IS DISTINCT FROM v_need THEN
@@ -840,6 +841,7 @@ BEGIN
         IF length(coalesce(p_password, '')) < 8 THEN
             RAISE EXCEPTION 'задайте пароль';
         END IF;
+        -- bcrypt: crypt + gen_salt('bf', 8). Соль внутри хэша, открытый пароль в таблицу не пишется.
         INSERT INTO users (login, password_hash, full_name, phone, role, work_type, is_active)
         VALUES (trim(p_login), crypt(p_password, gen_salt('bf', 8)), trim(p_name), NULLIF(p_phone, ''), p_role, v_work, p_active)
         RETURNING user_id INTO v_id;
@@ -852,7 +854,7 @@ BEGIN
     UPDATE users
        SET login = trim(p_login),
            password_hash = CASE WHEN length(coalesce(p_password, '')) = 0 THEN password_hash
-                                ELSE crypt(p_password, gen_salt('bf', 8)) END,
+                                ELSE crypt(p_password, gen_salt('bf', 8)) END, -- пустой пароль старый хэш не затирает
            full_name = trim(p_name),
            phone = NULLIF(p_phone, ''),
            role = p_role,
@@ -948,7 +950,7 @@ BEGIN
     INSERT INTO users (login, password_hash, full_name, phone, role, work_type, is_active)
     VALUES (
         v_login,
-        crypt(p_password, gen_salt('bf', 8)),
+        crypt(p_password, gen_salt('bf', 8)), -- bcrypt, открытый пароль в таблицу не попадает
         trim(p_name),
         NULLIF(trim(coalesce(p_phone, '')), ''),
         'operator',

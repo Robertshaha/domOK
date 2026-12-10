@@ -116,6 +116,38 @@ def requests(authorization: str | None = Header(None)):
     return rows
 
 
+@app.get("/stats/staff")
+def staff(authorization: str | None = Header(None)):
+    require_user(authorization)
+    with connect() as conn:
+        totals = conn.execute("SELECT * FROM v_staff_stats").fetchone()
+        by_role = conn.execute("SELECT role, total, active_count, blocked_count, pending_count FROM v_staff_by_role ORDER BY role").fetchall()
+    return {"totals": totals, "by_role": by_role}
+
+
+@app.get("/stats/tariffs")
+def tariff_stats(authorization: str | None = Header(None)):
+    require_user(authorization)
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM v_tariff_stats").fetchone()
+        periods = conn.execute(
+            """
+            SELECT month, status, readings_from, readings_to, pay_due_date
+            FROM periods ORDER BY month
+            """
+        ).fetchall()
+    out_periods = []
+    for item in periods:
+        out_periods.append({
+            "month": item["month"].isoformat(),
+            "status": item["status"],
+            "readings_from": item["readings_from"].isoformat(),
+            "readings_to": item["readings_to"].isoformat(),
+            "pay_due_date": item["pay_due_date"].isoformat(),
+        })
+    return {**row, "periods": out_periods}
+
+
 @app.get("/stats/flow")
 def flow(authorization: str | None = Header(None)):
     require_user(authorization)

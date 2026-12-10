@@ -26,7 +26,7 @@ def call(method, path, token=None, body=None, raw=None, content_type=None):
             try:
                 parsed = json.loads(payload.decode())
             except Exception:
-                parsed = payload.decode("utf-8", "replace")[:500]
+                parsed = payload.decode("utf-8", "replace")
             return response.status, parsed
     except urllib.error.HTTPError as exc:
         payload = exc.read().decode("utf-8", "replace")
@@ -136,6 +136,25 @@ def main():
 
     status, data = call("POST", "/api/admin/role-check", token=admin)
     check("роль оператора в СУБД не пишет тариф", status == 200 and data.get("blocked"), data)
+
+    status, data = call("POST", "/api/login", body={"login": "blocked.petrov", "password": "Demo2026!"})
+    check("заблокированный не входит", status == 403 and "заблокирована" in str(data), data)
+
+    status, html = call("GET", "/app.js")
+    check("на входе написаны логины", status == 200 and "admin.volkov" in str(html) and "Demo2026!" in str(html), str(html)[:80])
+
+    status, staff = call("GET", "/svc/stats/staff", token=admin)
+    totals = staff.get("totals") if isinstance(staff, dict) else {}
+    check("статистика штата", status == 200 and totals.get("blocked_count", 0) >= 1 and totals.get("total", 0) >= 8, staff)
+
+    status, tstat = call("GET", "/svc/stats/tariffs", token=accountant)
+    check("статистика тарифов", status == 200 and tstat.get("active_count", 0) >= 1, tstat)
+
+    status, data = call("POST", "/api/users/8/block", token=operator, body={"reason": "попытка оператора"})
+    check("оператор не блокирует", status in (400, 403), data)
+
+    status, data = call("POST", f"/api/users/{3}/block", token=admin, body={"reason": "аб"})
+    check("короткая причина блокировки отвергнута", status == 400, data)
 
     status, data = call("PUT", "/api/me/settings", token=operator, body={
         "theme": "dark", "date_format": "DD.MM.YYYY", "page_size": 10, "saved_filters": {"accounts": "ЛС"},

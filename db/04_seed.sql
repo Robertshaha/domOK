@@ -8,7 +8,16 @@ INSERT INTO users (user_id, login, password_hash, full_name, phone, role, work_t
     (4, 'work.electric', crypt('Demo2026!', gen_salt('bf', 8)), 'Белов Артём Сергеевич', '79031110004', 'worker', 'электрика'),
     (5, 'work.clean', crypt('Demo2026!', gen_salt('bf', 8)), 'Сорокина Мария Павловна', '79031110005', 'worker', 'клининг'),
     (6, 'buh.orlova', crypt('Demo2026!', gen_salt('bf', 8)), 'Орлова Елена Дмитриевна', '79031110006', 'accountant', NULL),
-    (7, 'admin.volkov', crypt('Demo2026!', gen_salt('bf', 8)), 'Волков Игорь Николаевич', '79031110007', 'dba', NULL);
+    (7, 'admin.volkov', crypt('Demo2026!', gen_salt('bf', 8)), 'Волков Игорь Николаевич', '79031110007', 'dba', NULL),
+    (8, 'blocked.petrov', crypt('Demo2026!', gen_salt('bf', 8)), 'Петров Иван Сергеевич', '79031110008', 'operator', NULL);
+
+UPDATE users
+   SET is_blocked = true,
+       is_active = false,
+       block_reason = 'учебная блокировка: нарушение дисциплины',
+       blocked_at = now(),
+       blocked_by = 7
+ WHERE login = 'blocked.petrov';
 
 SELECT setval(pg_get_serial_sequence('users', 'user_id'), (SELECT MAX(user_id) FROM users));
 

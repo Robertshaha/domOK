@@ -12,10 +12,16 @@ CREATE TABLE users (
     role          varchar(20)  NOT NULL CHECK (role IN ('operator', 'master', 'worker', 'accountant', 'dba')),
     work_type     varchar(50)  CHECK (work_type IN ('сантехника', 'электрика', 'клининг', 'лифт')),
     is_active     boolean      NOT NULL DEFAULT true,
+    is_blocked    boolean      NOT NULL DEFAULT false,
+    block_reason  text,
+    blocked_at    timestamp,
+    blocked_by    integer REFERENCES users (user_id),
+    unblocked_at  timestamp,
     CHECK (
         (role = 'worker' AND work_type IS NOT NULL)
         OR (role <> 'worker' AND work_type IS NULL)
-    )
+    ),
+    CHECK (NOT is_blocked OR length(trim(coalesce(block_reason, ''))) >= 5)
 );
 
 CREATE TABLE buildings (
@@ -165,6 +171,8 @@ CREATE INDEX ix_requests_assignee ON requests (assignee_id);
 CREATE INDEX ix_audit_at ON audit_log (at DESC);
 
 COMMENT ON TABLE users IS 'Сотрудники пяти ролей. Вид работ — только у работника.';
+COMMENT ON COLUMN users.password_hash IS 'bcrypt через pgcrypto crypt + gen_salt(bf, 8). Открытый пароль не хранится.';
+COMMENT ON COLUMN users.is_blocked IS 'Блокировка администратором с обязательной причиной.';
 COMMENT ON TABLE buildings IS 'Корпуса жилого комплекса.';
 COMMENT ON TABLE premises IS 'Квартиры и нежилые помещения. Подъезд — атрибут.';
 COMMENT ON TABLE accounts IS 'Один лицевой счёт на помещение (premise_id уникален).';

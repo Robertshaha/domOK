@@ -77,6 +77,7 @@ def init_db():
         apply_sql("04_seed.sql")
     apply_sql("05_admin.sql")
     apply_sql("06_host.sql")
+    apply_sql("07_staff.sql")
 
 
 def main():
