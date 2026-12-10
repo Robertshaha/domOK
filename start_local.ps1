@@ -49,8 +49,8 @@ $env:PGUSER = "domok_owner"
 $env:PGPASSWORD = ""
 $env:PGDATABASE = "domok"
 $env:BACKUP_DIR = Join-Path $root "backups"
-Start-Process -FilePath "py" -ArgumentList "-3.13","-m","uvicorn","main:app","--host","127.0.0.1","--port","8001" -WorkingDirectory (Join-Path $root "services\stats") -WindowStyle Minimized
-Start-Process -FilePath "py" -ArgumentList "-3.13","-m","uvicorn","main:app","--host","127.0.0.1","--port","8080" -WorkingDirectory (Join-Path $root "services\core") -WindowStyle Minimized
+Start-Process -FilePath "py" -ArgumentList "-3.13","-m","uvicorn","reports:app","--host","127.0.0.1","--port","8001" -WorkingDirectory (Join-Path $root "services\stats") -WindowStyle Minimized
+Start-Process -FilePath "py" -ArgumentList "-3.13","-m","uvicorn","api:app","--host","127.0.0.1","--port","8080" -WorkingDirectory (Join-Path $root "services\core") -WindowStyle Minimized
 Write-Host "Сайт: http://127.0.0.1:8080"
 Write-Host "Пароль сотрудников: Demo2026!"
 Start-Process "http://127.0.0.1:8080"

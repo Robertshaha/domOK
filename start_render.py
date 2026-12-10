@@ -92,7 +92,7 @@ def main():
     wait_db()
     init_db()
     stats = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", "8001"],
+        [sys.executable, "-m", "uvicorn", "reports:app", "--host", "127.0.0.1", "--port", "8001"],
         cwd=ROOT / "services" / "stats",
         env=os.environ.copy(),
     )
@@ -103,7 +103,7 @@ def main():
     os.chdir(ROOT / "services" / "core")
     os.execvpe(
         sys.executable,
-        [sys.executable, "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", port],
+        [sys.executable, "-m", "uvicorn", "api:app", "--host", "0.0.0.0", "--port", port],
         os.environ.copy(),
     )
 

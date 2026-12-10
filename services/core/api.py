@@ -1,3 +1,4 @@
+# Сайт ДомОК+: вход, роли, запись в базу. Запуск из этой папки: uvicorn api:app --port 8080
 import base64
 import csv
 import hashlib

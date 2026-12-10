@@ -1,3 +1,4 @@
+# Сводка, штат, тарифы и копии базы. Запуск из этой папки: uvicorn reports:app --port 8001
 import base64
 import hashlib
 import hmac
