@@ -31,7 +31,7 @@ async function api(path, options = {}, service) {
   }
   let response;
   try {
-    response = await fetch((service || "") + path, { ...options, headers, signal: AbortSignal.timeout(12000) });
+    response = await fetch((service || "") + path, { ...options, headers, signal: AbortSignal.timeout(30000) });
   } catch {
     throw new Error("Сервер не отвечает. Запустите start_local.ps1 и обновите страницу.");
   }
@@ -347,7 +347,21 @@ function draw() {
   root.innerHTML = shell(`<p class="muted">Загрузка…</p>`);
   Promise.resolve(PAGES[state.route]()).then(html => {
     if (seq !== drawSeq) return;
+    const form = document.getElementById("modal-form");
+    const saved = form ? Object.fromEntries(new FormData(form).entries()) : null;
+    const err = document.getElementById("modal-error")?.textContent || "";
     root.innerHTML = shell(html);
+    if (saved) {
+      const next = document.getElementById("modal-form");
+      if (next) {
+        Object.entries(saved).forEach(([key, value]) => {
+          const field = next.elements[key];
+          if (field) field.value = value;
+        });
+      }
+      const box = document.getElementById("modal-error");
+      if (box && err) box.textContent = err;
+    }
   }).catch(error => {
     if (seq !== drawSeq) return;
     root.innerHTML = shell(`<p class="error">${h(error.message)}</p>`);
@@ -477,7 +491,16 @@ document.addEventListener("click", async event => {
     if (box) box.textContent = data.message;
     return;
   }
-  if (node.closest("#make-backup")) { await api("/admin/backup", { method: "POST" }, "/svc"); draw(); return; }
+  if (node.closest("#make-backup")) {
+    try {
+      state.pageError = "";
+      await api("/admin/backup", { method: "POST" }, "/svc");
+    } catch (error) {
+      state.pageError = error.message;
+    }
+    draw();
+    return;
+  }
   const download = node.closest("a.btn");
   if (download && download.getAttribute("href")?.includes("/api/")) {
     event.preventDefault();
