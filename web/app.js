@@ -78,28 +78,8 @@ function select(name, label, options, value = "") {
   return `<label>${label}</label><select name="${name}">${options.map(item => `<option ${item[0] === value ? "selected" : ""} value="${h(item[0])}">${h(item[1])}</option>`).join("")}</select>`;
 }
 
-const DEMO_ACCOUNTS = [
-  ["admin.volkov", "администратор", "сотрудники, блокировки, копии"],
-  ["buh.orlova", "бухгалтер", "тарифы, сроки, счета, обмен"],
-  ["op.morozova", "оператор", "заявка, показание, житель"],
-  ["master.lebedev", "мастер", "назначение и приёмка"],
-  ["work.plumber", "сантехник", "свои заявки"],
-  ["work.electric", "электрик", "свои заявки"],
-  ["work.clean", "клининг", "свои заявки"],
-  ["blocked.petrov", "заблокирован", "вход запрещён, причина в базе"],
-];
-
 function loginView() {
   const register = state.authMode === "register";
-  const demo = `<div class="demo-accounts">
-      <p class="kicker">Учебные входы</p>
-      <p class="muted">Пароль всех ролей: <b>Demo2026!</b> Нажмите строку — поля заполнятся.</p>
-      <table class="data">${DEMO_ACCOUNTS.map(item => `<tr>
-        <td><button type="button" class="chip-fill" data-demo-login="${item[0]}">${h(item[0])}</button></td>
-        <td>${h(item[1])}</td>
-        <td>${h(item[2])}</td>
-      </tr>`).join("")}</table>
-    </div>`;
   const form = register
     ? `<form class="panel" id="register-form">
         <h1>Регистрация</h1>
@@ -111,13 +91,12 @@ function loginView() {
       </form>`
     : `<form class="panel" id="login-form">
         <h1>Вход</h1>
-        <p class="muted">Логины учебных ролей — в таблице ниже. Пароль: Demo2026!</p>
+        <p class="muted">Введите логин и пароль своей учётной записи.</p>
         ${field("login", "Логин")}${field("password", "Пароль", "password")}
         <p class="ok">${h(state.notice)}</p>
         <p class="error">${h(state.error)}</p>
         <button class="btn" type="submit">Войти</button>
         <a class="btn ghost" href="#register" style="margin-top:8px">Нет записи — зарегистрироваться</a>
-        ${demo}
       </form>`;
   const windows = Array.from({ length: 28 }, () => "<i></i>").join("");
   return `<div class="login">
@@ -128,7 +107,7 @@ function loginView() {
         <div class="mark">Дом<span>ОК</span>+</div>
         <p class="addr">ул. Сосновая, д. 4 · два корпуса</p>
         <p>Учёт помещений, лицевых счетов, тарифов и заявок.</p>
-        <p>Логин администратора admin.volkov, пароль Demo2026!</p>
+        <p>Ставку пишет бухгалтер. Сотрудников и копии базы ведёт администратор.</p>
       </div>
     </div>
     <div class="login-card">${form}</div></div>`;
@@ -461,15 +440,6 @@ document.addEventListener("click", async event => {
   if (accept) { await api(`/api/requests/${accept.dataset.accept}/close`, { method: "POST" }); draw(); return; }
   const status = node.closest("[data-status]");
   if (status) { statusForm(status.dataset.id, status.dataset.status); return; }
-  const fill = node.closest("[data-demo-login]");
-  if (fill) {
-    const form = document.getElementById("login-form");
-    if (form) {
-      form.login.value = fill.dataset.demoLogin;
-      form.password.value = "Demo2026!";
-    }
-    return;
-  }
   const editUser = node.closest("[data-user-edit]");
   if (editUser) {
     const item = state.staff.find(row => String(row.user_id) === editUser.dataset.userEdit);

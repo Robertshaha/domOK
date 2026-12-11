@@ -128,19 +128,6 @@ h2 { font-size: 18px; }
     border: 1px solid var(--line);
     padding: 26px 24px;
 }
-.demo-accounts { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
-.demo-accounts .data { font-size: 13px; }
-.chip-fill {
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 2px 0;
-    color: inherit;
-    text-transform: none;
-    letter-spacing: 0;
-    font-size: 13px;
-}
-.chip-fill:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .panel h1 { margin-bottom: 4px; }
 
 label {
