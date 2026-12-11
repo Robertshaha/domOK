@@ -72,7 +72,8 @@ function roleName(role) {
   return { operator: "оператор", master: "мастер", worker: "работник", accountant: "бухгалтер", dba: "администратор" }[role] || role;
 }
 function field(name, label, type = "text", value = "") {
-  return `<label>${label}</label><input name="${name}" type="${type}" value="${h(value)}">`;
+  const step = type === "number" ? ` step="any"` : "";
+  return `<label>${label}</label><input name="${name}" type="${type}"${step} value="${h(value)}">`;
 }
 function select(name, label, options, value = "") {
   return `<label>${label}</label><select name="${name}">${options.map(item => `<option ${item[0] === value ? "selected" : ""} value="${h(item[0])}">${h(item[1])}</option>`).join("")}</select>`;

@@ -141,7 +141,7 @@ def main():
     check("заблокированный не входит", status == 403 and "заблокирована" in str(data), data)
 
     status, html = call("GET", "/app.js")
-    check("на входе написаны логины", status == 200 and "admin.volkov" in str(html) and "Demo2026!" in str(html), str(html)[:80])
+    check("на входе нет таблицы логинов", status == 200 and "admin.volkov" not in str(html) and "Demo2026" not in str(html), status)
 
     status, staff = call("GET", "/svc/stats/staff", token=admin)
     totals = staff.get("totals") if isinstance(staff, dict) else {}

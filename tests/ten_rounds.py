@@ -390,7 +390,7 @@ def main():
     status, page = call("GET", "/")
     html = page if isinstance(page, str) else ""
     check("страница открывается", status == 200 and "ДомОК" in html, status)
-    check("на входе нет логина администратора", "admin.volkov" not in html and "Demo2026" not in html)
+    check("на входе нет таблицы логинов", "admin.volkov" not in html and "Demo2026" not in html)
     check("есть ссылка на регистрацию", 'href="#register"' in html)
     script = Path(__file__).resolve().parents[1] / "web" / "app.js"
     css = (Path(__file__).resolve().parents[1] / "web" / "styles.css").read_text(encoding="utf-8")
